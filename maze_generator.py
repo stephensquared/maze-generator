@@ -207,6 +207,7 @@ class MazeApp(tk.Tk):
         self._rows = 0
         self._cols = 0
         self._cell_size = 0
+        self._path_visible = False
 
         ttk.Style().configure("TButton", foreground="black")
 
@@ -247,7 +248,8 @@ class MazeApp(tk.Tk):
 
         # --- Buttons ---
         ttk.Button(frame, text="Generate", command=self.on_generate).grid(row=1, column=5, columnspan=2, padx=(0, 16))
-        ttk.Button(frame, text="Solve", command=self.on_solve).grid(row=0, column=7, padx=(0, 4))
+        self._solve_btn = ttk.Button(frame, text="Solve", command=self.on_solve)
+        self._solve_btn.grid(row=0, column=7, padx=(0, 4))
         ttk.Button(frame, text="Save PNG", command=self.on_save).grid(row=1, column=7, padx=(0, 4))
 
     def _build_canvas(self):
@@ -301,6 +303,8 @@ class MazeApp(tk.Tk):
         self._rows = rows
         self._cols = cols
         self._cell_size = cell_size
+        self._path_visible = False
+        self._solve_btn.config(text="Solve")
         self.base_image = img
         self.current_image = img
         self.photo_image = ImageTk.PhotoImage(img)
@@ -316,19 +320,25 @@ class MazeApp(tk.Tk):
             messagebox.showinfo("No Maze", "Generate a maze first.")
             return
 
-        self._status_var.set("Solving…")
-        self.update_idletasks()
+        self._path_visible = not self._path_visible
 
-        path = solve_maze(self._grid, self._rows, self._cols)
-        img = draw_path(self.base_image, path, self._cell_size)
+        if self._path_visible:
+            self._status_var.set("Solving…")
+            self.update_idletasks()
+            path = solve_maze(self._grid, self._rows, self._cols)
+            img = draw_path(self.base_image, path, self._cell_size)
+            self._solve_btn.config(text="Hide Path")
+            self._status_var.set(f"Solution drawn — {len(path)} cells in path.")
+        else:
+            img = self.base_image
+            self._solve_btn.config(text="Solve")
+            self._status_var.set("Path hidden.")
 
         self.current_image = img
         self.photo_image = ImageTk.PhotoImage(img)
         self._canvas.delete("all")
         self._canvas.create_image(0, 0, anchor=tk.NW, image=self.photo_image)
         self._canvas.config(scrollregion=self._canvas.bbox("all"))
-
-        self._status_var.set(f"Solution drawn — {len(path)} cells in path.")
 
     def on_save(self):
         if self.current_image is None:
